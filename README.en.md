@@ -48,13 +48,13 @@ bash scripts/link-skills.sh
 ```
 
 `list-skills.sh` lists the `SKILL.md` files in the repository.
-`link-skills.sh` links each skill directory to `~/.agents/skills/<name>`.
+`link-skills.sh` creates missing symlinks under `~/.agents/skills/<name>`.
 For example, `~/.agents/skills/explain` points to `skills/explain/` in this repository.
 Source changes take effect without copying the files again. Test real tasks in a separate agent session.
 
 To add a skill, create `SKILL.md` under `skills/<name>/`. Add `scripts/`, `references/`, or `assets/` as needed, then rerun the linking script.
 
-The linking script follows Matt Pocock's development implementation: it deletes existing real directories with matching names and replaces them with links. It also replaces existing links with matching names. Before the first run, make sure you have moved or backed up any existing content with those names in the installation directory. Keep this repository at the path the links point to.
+The script skips links that already point to the corresponding skill in this repository. It preserves files, directories, and other links with matching names, reports the conflicts, and creates the remaining missing links before exiting with a nonzero status. Keep this repository at the path the links point to.
 
 ## Compare skill versions
 

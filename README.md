@@ -48,13 +48,13 @@ bash scripts/link-skills.sh
 ```
 
 `list-skills.sh` 列出仓库中的 `SKILL.md`。
-`link-skills.sh` 将每个 skill 文件夹链接到 `~/.agents/skills/<name>`。
+`link-skills.sh` 在 `~/.agents/skills/<name>` 下为缺少链接的技能创建软链接。
 例如，`~/.agents/skills/explain` 指向本仓库的 `skills/explain/`。
 修改源码后无需再次复制。在独立 agent 会话中测试实际任务。
 
 新增 skill 时，在 `skills/<name>/` 下创建 `SKILL.md`，并按需要加入 `scripts/`、`references/` 或 `assets/`，然后重新运行链接脚本。
 
-链接脚本沿用 Matt Pocock 的开发用实现：已有的同名真实目录会被删除并替换为链接，已有同名链接也会被替换。首次使用前请确认安装目录中的同名内容已经迁移或备份。仓库需要保留在链接指向的位置。
+链接已指向仓库中的对应技能时，脚本会跳过。同名文件、目录或指向其他位置的链接会保留。脚本会报告冲突，继续创建其余缺失的链接，最后以非零状态退出。仓库需要保留在链接指向的位置。
 
 ## 比较 skill 版本
 

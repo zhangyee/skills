@@ -6,8 +6,7 @@ set -euo pipefail
 # NOTE: This is a dev-only script, intended for use by maintainers of this repo.
 # It links this checkout for local development.
 #
-# Links all skills in the repository into the local skill directories used by
-# each agent harness:
+# Adds missing links into the local skill directories used by each agent harness:
 #   - ~/.agents/skills: Codex and other Agent Skills-compatible harnesses
 # Each entry is a symlink into this repo, so a `git pull` is all that's needed
 # to keep installed skills up to date.
@@ -30,6 +29,7 @@ while IFS= read -r -d '' skill_md; do
   srcs+=("$src")
 done < <(find "$REPO/skills" -name SKILL.md -not -path '*/node_modules/*' -not -path '*/deprecated/*' -not -path '*/misc/*' -print0)
 
+link_status=0
 for DEST in "${DESTS[@]}"; do
   # If $DEST is a symlink that resolves into this repo, we'd end up writing the
   # per-skill symlinks back into the repo's own skills/ tree. Detect and bail
@@ -52,11 +52,18 @@ for DEST in "${DESTS[@]}"; do
     src="${srcs[$i]}"
     target="$DEST/$name"
 
-    if [ -e "$target" ] && [ ! -L "$target" ]; then
-      rm -rf "$target"
+    if [[ -L "$target" && "$target" -ef "$src" ]]; then
+      echo "already linked $name -> $src ($DEST)"
+    elif [[ -e "$target" || -L "$target" ]]; then
+      echo "error: $target already exists and is not a link to $src" >&2
+      link_status=1
+    # Pass the parent directory so ln always uses the skill name as the link name.
+    elif ln -s "$src" "$DEST/"; then
+      echo "linked $name -> $src ($DEST)"
+    else
+      link_status=1
     fi
-
-    ln -sfn "$src" "$target"
-    echo "linked $name -> $src ($DEST)"
   done
 done
+
+exit "$link_status"
