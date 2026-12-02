@@ -9,6 +9,10 @@
 - [explain](skills/explain/SKILL.md)：用自然中文解释概念、代码职责、执行过程、架构和行为。
 - [writing-docs](skills/writing-docs/SKILL.md)：编写和修订技术文档、README、RFC、PR 描述，整理结构并去掉套话。
 - [unslop](skills/unslop/SKILL.md)：去掉文字中的 AI 表达痕迹，保留原意和预期语气。
+- [requesting-code-review](skills/requesting-code-review/SKILL.md) 整理代码评审的范围和需求，并用中文模板请求评审。
+- [receiving-code-review](skills/receiving-code-review/SKILL.md) 核实代码评审意见，逐项处理和验证。
+- [verification-before-completion](skills/verification-before-completion/SKILL.md) 对照任务要求验证当前改动，根据结果报告完成情况。
+- [finishing-a-development-branch](skills/finishing-a-development-branch/SKILL.md) 验证开发分支，完成本地合并、创建拉取请求或保留现状。
 
 `explain` 和 `writing-docs` 使用 `unslop` 技能，请一并安装。
 
@@ -17,7 +21,7 @@
 安装前需要 Node.js 22.20 或更高版本。使用 [Vercel Skills CLI](https://github.com/vercel-labs/skills) 安装本仓库的技能：
 
 ```bash
-npx skills add zhangyee/skills -g --skill explain writing-docs unslop
+npx skills add zhangyee/skills -g --skill explain writing-docs unslop requesting-code-review receiving-code-review verification-before-completion finishing-a-development-branch
 ```
 
 按提示选择要安装到的 agent。`-g` 表示安装到用户目录，供不同项目使用；去掉 `-g` 则安装到当前项目。
@@ -71,3 +75,5 @@ python3 scripts/eval-skills.py compare --skill writing-docs --baseline HEAD --mo
 `scripts/link-skills.sh` 和 `scripts/list-skills.sh` 来自 [Matt Pocock 的 skills 仓库](https://github.com/mattpocock/skills/tree/8666e05d641f6922993616e92c0cf54a85080bd7/scripts)。链接脚本调整为只安装到 `~/.agents/skills/`，列举脚本保留上游行为。Matt Pocock 的版权及 MIT 许可保存在根目录 LICENSE。
 
 `explain`、`writing-docs` 和 `unslop` 包含改编自 Lauren Tan（poteto）的 [pstack skills](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack) 的内容。具体来源、改编说明及 Lauren Tan 的版权和 MIT 许可分别保存在 [explain 来源声明](skills/explain/NOTICE)、[writing-docs 来源声明](skills/writing-docs/NOTICE)和 [unslop 来源声明](skills/unslop/NOTICE)中，随各 skill 一起分发。
+
+新增的评审、验证和分支收尾技能包含改编自 Jesse Vincent 的内容。版权声明和 MIT 许可随各技能分发。[请求评审](skills/requesting-code-review/LICENSE) · [处理评审](skills/receiving-code-review/LICENSE) · [完成前验证](skills/verification-before-completion/LICENSE) · [分支收尾](skills/finishing-a-development-branch/LICENSE)
