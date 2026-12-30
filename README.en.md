@@ -40,21 +40,22 @@ npx skills add zhangyee/skills --list
 
 ## Local development
 
-Clone this repository, then run these commands from its root:
+Run `scripts/list-skills.sh` from the repository root to list the skills. Run `scripts/link-skills.sh` to link all skills to `~/.agents/skills`. For example, `~/.agents/skills/explain` points to `skills/explain/` in this repository. Keep the checkout at the same path. Source changes take effect without reinstalling.
 
-```bash
-bash scripts/list-skills.sh
-bash scripts/link-skills.sh
-```
+Use `install` to create links and `remove` to remove them. Give one or more skill names, or use `--all` for every skill in this checkout. Omitting the names also selects all skills.
 
-`list-skills.sh` lists the `SKILL.md` files in the repository.
-`link-skills.sh` creates missing symlinks under `~/.agents/skills/<name>`.
-For example, `~/.agents/skills/explain` points to `skills/explain/` in this repository.
-Source changes take effect without copying the files again. Test real tasks in a separate agent session.
+| Destination and skills | Install | Remove |
+| --- | --- | --- |
+| Global, all skills | `scripts/link-skills.sh` | `scripts/link-skills.sh remove --global --all` |
+| Global, selected skills | `scripts/link-skills.sh install -g explain unslop` | `scripts/link-skills.sh remove -g explain unslop` |
+| Current project, all skills | `scripts/link-skills.sh install -p . --all` | `scripts/link-skills.sh remove -p . --all` |
+| Specific project, selected skills | `scripts/link-skills.sh install -p ../my-app explain unslop` | `scripts/link-skills.sh remove -p ../my-app explain unslop` |
 
-To add a skill, create `SKILL.md` under `skills/<name>/`. Add `scripts/`, `references/`, or `assets/` as needed, then rerun the linking script.
+`-g` is short for `--global`. Use `-p DIR` or `--project DIR` to manage links in `DIR/.agents/skills` for an existing project. Relative paths start at your current working directory. From another project, use the full script path, for example `~/src/skills/scripts/link-skills.sh install -p . explain unslop`.
 
-The script skips links that already point to the corresponding skill in this repository. It preserves files, directories, and other links with matching names, reports the conflicts, and creates the remaining missing links before exiting with a nonzero status. Keep this repository at the path the links point to.
+`install` skips correct links. `remove` deletes only symlinks to the corresponding skills in this checkout and skips missing links. Both commands preserve files, directories, and other links with matching names. The script reports conflicts, processes the remaining skills, and exits with a nonzero status if any conflicts occurred.
+
+To add a skill, create `SKILL.md` under `skills/<name>/`. Add `scripts/`, `references/`, or `assets/` as needed, then rerun the install command. Test real tasks in a separate agent session.
 
 ## Compare skill versions
 
@@ -72,7 +73,7 @@ The tool retrieves both versions and their dependencies, runs tasks in separate 
 
 This project uses the [MIT license](LICENSE). The root LICENSE contains the copyright notices for Yee Zhang and Matt Pocock, followed by the shared MIT license text.
 
-`scripts/link-skills.sh` and `scripts/list-skills.sh` come from [Matt Pocock's skills repository](https://github.com/mattpocock/skills/tree/8666e05d641f6922993616e92c0cf54a85080bd7/scripts). The linking script is adapted to install only to `~/.agents/skills/`. The listing script retains the upstream behavior. Matt Pocock's copyright notice and MIT license are included in the root LICENSE.
+`scripts/link-skills.sh` and `scripts/list-skills.sh` come from [Matt Pocock's skills repository](https://github.com/mattpocock/skills/tree/8666e05d641f6922993616e92c0cf54a85080bd7/scripts). This repository adapts the linking script and retains the upstream listing script. Matt Pocock's copyright notice and MIT license are included in the root LICENSE.
 
 `explain`, `writing-docs`, and `unslop` contain material adapted from Lauren Tan's (poteto) [pstack skills](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack). The sources, adaptation notes, and Lauren Tan's copyright notice and MIT license are preserved in the [explain notice](skills/explain/NOTICE), [writing-docs notice](skills/writing-docs/NOTICE), and [unslop notice](skills/unslop/NOTICE). Each notice is distributed with its skill.
 

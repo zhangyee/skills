@@ -3,67 +3,122 @@ set -euo pipefail
 
 # Adapted from mattpocock/skills; see README.md and LICENSE at the repository root.
 
-# NOTE: This is a dev-only script, intended for use by maintainers of this repo.
-# It links this checkout for local development.
-#
-# Adds missing links into the local skill directories used by each agent harness:
-#   - ~/.agents/skills: Codex and other Agent Skills-compatible harnesses
-# Each entry is a symlink into this repo, so a `git pull` is all that's needed
-# to keep installed skills up to date.
+usage() {
+  cat <<'HELP'
+Usage: link-skills.sh [install|remove] [--global | --project DIR] [--all | NAME ...]
 
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
-DESTS=("$HOME/.agents/skills")
+  install, add      Link skills from this checkout (default).
+  remove, uninstall Remove only matching symlinks to this checkout.
+  -g, --global      Use ~/.agents/skills (default).
+  -p, --project DIR Use DIR/.agents/skills. Use . for the current directory.
+  --all             Select all skills (default when no names are given).
+  -h, --help        Show this help.
 
-# Collect the repo's skills once, link into every destination. `deprecated/`
-# is retired, and `misc/` is kept around but rarely used and not promoted (see
-# each bucket's own README): neither belongs in a daily-driver skill
-# directory, so both are skipped here, same as everywhere else non-promoted
-# skills are kept out. `in-progress/` IS still linked: it's public on purpose,
-# feedback wanted, and this local install is exactly where that feedback loop
-# runs.
-names=()
-srcs=()
+Examples:
+  link-skills.sh install --global explain unslop
+  link-skills.sh install --project . --all
+  link-skills.sh remove --project ../my-app explain unslop
+HELP
+}
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+action=install
+case "${1:-}" in
+  install|add) shift ;;
+  remove|uninstall) action=remove; shift ;;
+esac
+
+root=
+all=false
+while (( $# )); do
+  case "$1" in
+    -g|--global)
+      [[ -z "$root" ]] || fail "choose only one destination"
+      root="${HOME:?}"
+      ;;
+    -p|--project)
+      [[ -z "$root" ]] || fail "choose only one destination"
+      [[ -n "${2:-}" ]] || fail "--project requires a directory (use . for the current directory)"
+      root="$2"
+      shift
+      ;;
+    --all) all=true ;;
+    -h|--help) usage; exit 0 ;;
+    -*) fail "unknown option: $1 (see --help)" ;;
+    *) break ;;
+  esac
+  shift
+done
+[[ "$all" == false || $# == 0 ]] || fail "choose --all or individual skill names"
+
+unset CDPATH
+repo="$(cd -P -- "$(dirname "$0")/.." && pwd)"
+root="${root:-${HOME:?}}"
+[[ -d "$root" ]] || fail "directory not found: $root"
+root="$(cd -P -- "$root" && pwd)"
+dest="$root/.agents/skills"
+
+sources=()
 while IFS= read -r -d '' skill_md; do
-  src="$(dirname "$skill_md")"
-  names+=("$(basename "$src")")
-  srcs+=("$src")
-done < <(find "$REPO/skills" -name SKILL.md -not -path '*/node_modules/*' -not -path '*/deprecated/*' -not -path '*/misc/*' -print0)
+  sources+=("${skill_md%/SKILL.md}")
+done < <(find "$repo/skills" -type d \( -name node_modules -o -name deprecated -o -name misc \) -prune \
+  -o -type f -name SKILL.md -print0)
 
-link_status=0
-for DEST in "${DESTS[@]}"; do
-  # If $DEST is a symlink that resolves into this repo, we'd end up writing the
-  # per-skill symlinks back into the repo's own skills/ tree. Detect and bail
-  # out instead of polluting the working copy.
-  if [ -L "$DEST" ]; then
-    resolved="$(readlink -f "$DEST")"
+(( ${#sources[@]} )) || fail "no skills found in $repo/skills"
+if (( $# )); then
+  selected=()
+  for name in "$@"; do
+    match=
+    for src in "${sources[@]}"; do
+      [[ "${src##*/}" == "$name" ]] || continue
+      [[ -z "$match" ]] || fail "ambiguous skill name: $name"
+      match="$src"
+    done
+    [[ -n "$match" ]] || fail "unknown skill: $name"
+    selected+=("$match")
+  done
+  sources=("${selected[@]}")
+fi
+
+for dir in "$root/.agents" "$dest"; do
+  if [[ -L "$dir" ]]; then
+    resolved="$(cd -P -- "$dir" && pwd)"
     case "$resolved" in
-      "$REPO"|"$REPO"/*)
-        echo "error: $DEST is a symlink into this repo ($resolved)." >&2
-        echo "Remove it (rm \"$DEST\") and re-run; the script will recreate it as a real dir." >&2
-        exit 1
-        ;;
+      "$repo"|"$repo"/*) fail "$dir is a symlink into this repo ($resolved)" ;;
     esac
   fi
-
-  mkdir -p "$DEST"
-
-  for i in "${!names[@]}"; do
-    name="${names[$i]}"
-    src="${srcs[$i]}"
-    target="$DEST/$name"
-
-    if [[ -L "$target" && "$target" -ef "$src" ]]; then
-      echo "already linked $name -> $src ($DEST)"
-    elif [[ -e "$target" || -L "$target" ]]; then
-      echo "error: $target already exists and is not a link to $src" >&2
-      link_status=1
-    # Pass the parent directory so ln always uses the skill name as the link name.
-    elif ln -s "$src" "$DEST/"; then
-      echo "linked $name -> $src ($DEST)"
-    else
-      link_status=1
-    fi
-  done
 done
 
-exit "$link_status"
+if [[ "$action" == install ]]; then
+  mkdir -p "$dest"
+fi
+
+status=0
+for src in "${sources[@]}"; do
+  name="${src##*/}"
+  target="$dest/$name"
+  if [[ -L "$target" && "$target" -ef "$src" ]]; then
+    if [[ "$action" == install ]]; then
+      echo "already linked $name -> $src ($dest)"
+    elif unlink "$target"; then
+      echo "removed $target"
+    else
+      status=1
+    fi
+  elif [[ -e "$target" || -L "$target" ]]; then
+    echo "error: $target already exists and is not a link to $src" >&2
+    status=1
+  elif [[ "$action" == install ]]; then
+    if ln -s "$src" "$dest/"; then
+      echo "linked $name -> $src ($dest)"
+    else
+      status=1
+    fi
+  fi
+done
+
+exit "$status"

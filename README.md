@@ -40,21 +40,22 @@ npx skills add zhangyee/skills --list
 
 ## 本地开发
 
-克隆本仓库后，在仓库根目录运行：
+在仓库根目录运行 `scripts/list-skills.sh` 查看技能。运行 `scripts/link-skills.sh` 会把全部技能链接到 `~/.agents/skills`。例如，`~/.agents/skills/explain` 指向本仓库的 `skills/explain/`。只要仓库路径不变，修改源码后就无需重新安装。
 
-```bash
-bash scripts/list-skills.sh
-bash scripts/link-skills.sh
-```
+用 `install` 安装，用 `remove` 卸载。可以指定一个或多个技能名。省略技能名等同于 `--all`，两个命令都会处理本仓库的全部技能。
 
-`list-skills.sh` 列出仓库中的 `SKILL.md`。
-`link-skills.sh` 在 `~/.agents/skills/<name>` 下为缺少链接的技能创建软链接。
-例如，`~/.agents/skills/explain` 指向本仓库的 `skills/explain/`。
-修改源码后无需再次复制。在独立 agent 会话中测试实际任务。
+| 目标 | 安装 | 卸载 |
+| --- | --- | --- |
+| 全局，全部技能 | `scripts/link-skills.sh` | `scripts/link-skills.sh remove --global --all` |
+| 全局，指定技能 | `scripts/link-skills.sh install -g explain unslop` | `scripts/link-skills.sh remove -g explain unslop` |
+| 当前项目，全部技能 | `scripts/link-skills.sh install -p . --all` | `scripts/link-skills.sh remove -p . --all` |
+| 指定项目，指定技能 | `scripts/link-skills.sh install -p ../my-app explain unslop` | `scripts/link-skills.sh remove -p ../my-app explain unslop` |
 
-新增 skill 时，在 `skills/<name>/` 下创建 `SKILL.md`，并按需要加入 `scripts/`、`references/` 或 `assets/`，然后重新运行链接脚本。
+`-g` 是 `--global` 的简写。`-p DIR` 或 `--project DIR` 使用已有项目的 `DIR/.agents/skills`。相对路径以运行命令时的工作目录为准。在其他项目中运行时，使用脚本的完整路径，例如 `~/src/skills/scripts/link-skills.sh install -p . explain unslop`。
 
-链接已指向仓库中的对应技能时，脚本会跳过。同名文件、目录或指向其他位置的链接会保留。脚本会报告冲突，继续创建其余缺失的链接，最后以非零状态退出。仓库需要保留在链接指向的位置。
+安装会跳过已有的正确链接。卸载只删除指向本仓库对应技能的符号链接，跳过未安装的技能。遇到同名文件、目录或指向其他位置的链接时，脚本保留原项，报告冲突，处理其余技能后以非零状态退出。
+
+新增技能时，在 `skills/<name>/` 下创建 `SKILL.md`，按需加入 `scripts/`、`references/` 或 `assets/`，然后重新运行安装命令。在独立的 agent 会话中测试实际任务。
 
 ## 比较 skill 版本
 
@@ -72,7 +73,7 @@ python3 scripts/eval-skills.py compare --skill writing-docs --baseline HEAD --mo
 
 本项目采用 [MIT 许可](LICENSE)。根目录 LICENSE 保留 Yee Zhang 和 Matt Pocock 的版权声明及共同的 MIT 许可正文。
 
-`scripts/link-skills.sh` 和 `scripts/list-skills.sh` 来自 [Matt Pocock 的 skills 仓库](https://github.com/mattpocock/skills/tree/8666e05d641f6922993616e92c0cf54a85080bd7/scripts)。链接脚本调整为只安装到 `~/.agents/skills/`，列举脚本保留上游行为。Matt Pocock 的版权及 MIT 许可保存在根目录 LICENSE。
+`scripts/link-skills.sh` 和 `scripts/list-skills.sh` 来自 [Matt Pocock 的 skills 仓库](https://github.com/mattpocock/skills/tree/8666e05d641f6922993616e92c0cf54a85080bd7/scripts)。本仓库修改了链接脚本，列举脚本保留上游行为。Matt Pocock 的版权及 MIT 许可保存在根目录 LICENSE。
 
 `explain`、`writing-docs` 和 `unslop` 包含改编自 Lauren Tan（poteto）的 [pstack skills](https://github.com/cursor/plugins/tree/2776ddd2355d6d6c8747d3964600f28daf62f049/pstack) 的内容。具体来源、改编说明及 Lauren Tan 的版权和 MIT 许可分别保存在 [explain 来源声明](skills/explain/NOTICE)、[writing-docs 来源声明](skills/writing-docs/NOTICE)和 [unslop 来源声明](skills/unslop/NOTICE)中，随各 skill 一起分发。
 
